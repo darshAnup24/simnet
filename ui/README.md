@@ -27,14 +27,16 @@ Then open http://localhost:5174/
 
 ### Live simulation
 
-The **Live run** section calls `POST /api/simulate`, which:
+The **Live simulation** section calls `POST /api/simulate`, which:
 1. reads the real `sim_qq_GPU/557.xz_r.qq100m.tr.bin` trace (1,000 instructions × 50 features),
-2. builds 111-instruction context windows,
-3. runs the selected TorchScript model (CNN3_F / CNN5_F / CNN7_F / E1DNet),
-4. simulates a fetch(3)/ROB(94)/retire(8) pipeline with the predicted completion latencies,
-5. returns IPC, cycle count, latency distribution, and the first retire events.
+2. builds the model's 111-entry context from the live ROB and store queue (current instruction first, then newest queued instructions),
+3. updates fetch/conflict features and clears the current instruction's latency labels,
+4. runs the selected TorchScript model (CNN3_F / CNN5_F / CNN7_F / E1DNet) and compares its
+   completion-latency prediction with the real latency stored in each trace record,
+5. reports MAE, RMSE, MAPE, within-one-cycle rate, a per-instruction comparison table, and CSV export,
+6. simulates a fetch(3)/ROB(94)/retire(8) pipeline using model-predicted latencies with the simulator's 6-cycle minimum completion latency.
 
-The lower latency clamp (6 cycles) matches SimNet's `MIN_COMP_LAT`; results are computed fresh on every click.
+The dashboard reports raw model error separately from error after rounding and applying the simulator's 6-cycle minimum. Results are computed fresh on every click.
 
 ## Regenerate the data
 

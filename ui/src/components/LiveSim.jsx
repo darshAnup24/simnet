@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
-  LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts'
 import { Database, CheckCircle2, Play, Loader2, RefreshCw, Activity } from 'lucide-react'
 import { CHART, tooltipStyle, tooltipLabelStyle } from '../chartTheme.js'
@@ -15,7 +15,7 @@ const LIVE_STAGES = [
 ]
 
 export default function LiveSim() {
-  const [model, setModel] = useState('CNN3_F')
+  const [model, setModel] = useState('E1DNet')
   const [instructions, setInstructions] = useState(600)
   const [robSize, setRobSize] = useState(94)
   const [fetchWidth, setFetchWidth] = useState(3)
@@ -64,6 +64,13 @@ export default function LiveSim() {
       })
       const payload = await res.json()
       if (!res.ok || payload.error) throw new Error(payload.error || 'Simulation failed')
+      if (
+        !Array.isArray(payload.comparisons) ||
+        !payload.errorMetrics ||
+        !payload.simulationErrorMetrics
+      ) {
+        throw new Error('The simulation service is outdated. Restart it to load prediction comparisons.')
+      }
       if (result && resultConfig) setPreviousRun({ result, config: resultConfig })
       setResult(payload)
       setResultConfig(config)
@@ -76,7 +83,9 @@ export default function LiveSim() {
     }
   }
 
-  const modelList = meta?.models?.map((m) => m.id) || ['CNN3_F', 'CNN5_F', 'CNN7_F', 'E1DNet']
+  const modelList = Array.isArray(meta?.models)
+    ? meta.models.map((m) => m.id)
+    : ['CNN3_F', 'CNN5_F', 'CNN7_F', 'E1DNet']
   const comparison = previousRun && result
     ? [
         { label: 'IPC', value: result.ipc - previousRun.result.ipc, unit: '' },
@@ -84,6 +93,21 @@ export default function LiveSim() {
         { label: 'Total cycles', value: result.totalCycles - previousRun.result.totalCycles, unit: ' cyc' },
       ]
     : null
+  const comparisonCsv = result
+    ? [
+        'instruction,predicted_cycles,real_cycles,error_cycles,absolute_error_percent,simulation_cycles',
+        ...result.comparisons.map((row) =>
+          [
+            row.id,
+            row.predictedLatency,
+            row.actualLatency,
+            row.errorCycles,
+            row.absoluteErrorPct ?? '',
+            row.simulationLatency,
+          ].join(','),
+        ),
+      ].join('\n')
+    : ''
 
   return (
     <div className="livesim">
@@ -126,7 +150,7 @@ export default function LiveSim() {
             id="live-rob"
             type="range"
             min="16"
-            max="192"
+            max="94"
             step="2"
             value={robSize}
             onChange={(e) => setRobSize(+e.target.value)}
@@ -278,13 +302,66 @@ export default function LiveSim() {
             </div>
           </div>
 
+          <section className="latency-errors" aria-labelledby="latency-errors-title">
+            <div className="latency-errors-head">
+              <div>
+                <h4 id="latency-errors-title">Prediction error against the real trace</h4>
+                <p>Raw model outputs are compared before rounding and the simulator's 6-cycle floor.</p>
+              </div>
+              <a
+                className="comparison-download"
+                href={`data:text/csv;charset=utf-8,${encodeURIComponent(comparisonCsv)}`}
+                download="simnet-live-comparison.csv"
+              >
+                Download all {result.comparisons.length} rows
+              </a>
+            </div>
+            <dl className="error-metrics">
+              <div>
+                <dt>Mean absolute error</dt>
+                <dd>{result.errorMetrics.maeCycles} cyc</dd>
+              </div>
+              <div>
+                <dt>Root mean squared error</dt>
+                <dd>{result.errorMetrics.rmseCycles} cyc</dd>
+              </div>
+              <div>
+                <dt>Mean absolute percentage error</dt>
+                <dd>{result.errorMetrics.mapePct ?? '—'}{result.errorMetrics.mapePct == null ? '' : '%'}</dd>
+              </div>
+              <div>
+                <dt>Within ±1 cycle</dt>
+                <dd>{result.errorMetrics.withinOneCyclePct}%</dd>
+              </div>
+            </dl>
+            <div className="simulation-error-summary">
+              <h5>After rounding and applying the simulator's 6-cycle floor</h5>
+              <dl className="error-metrics">
+                <div>
+                  <dt>Mean absolute error</dt>
+                  <dd>{result.simulationErrorMetrics.maeCycles} cyc</dd>
+                </div>
+                <div>
+                  <dt>Root mean squared error</dt>
+                  <dd>{result.simulationErrorMetrics.rmseCycles} cyc</dd>
+                </div>
+                <div>
+                  <dt>Mean absolute percentage error</dt>
+                  <dd>{result.simulationErrorMetrics.mapePct ?? '—'}{result.simulationErrorMetrics.mapePct == null ? '' : '%'}</dd>
+                </div>
+                <div>
+                  <dt>Within ±1 cycle</dt>
+                  <dd>{result.simulationErrorMetrics.withinOneCyclePct}%</dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+
           <div className="live-charts">
             <div className="mini-chart">
               <div className="mini-chart-head">
-                <span>Predicted completion latency</span>
-                <span className="muted">
-                  clipped to [{result.minLatency}, {result.maxLatency}] cycles
-                </span>
+                <span>Predicted vs. real completion latency</span>
+                <span className="muted">cycles per instruction</span>
               </div>
               <ResponsiveContainer width="100%" height={190}>
                 <LineChart
@@ -300,10 +377,21 @@ export default function LiveSim() {
                   />
                   <YAxis stroke={CHART.axis} tick={{ fontSize: 10, fill: CHART.tick }} />
                   <Tooltip contentStyle={tooltipStyle} labelStyle={tooltipLabelStyle} />
+                  <Legend />
                   <Line
                     type="monotone"
-                    dataKey="latency"
+                    name="Predicted"
+                    dataKey="predictedLatency"
                     stroke="#141412"
+                    strokeWidth={1.6}
+                    dot={false}
+                    isAnimationActive={false}
+                  />
+                  <Line
+                    type="monotone"
+                    name="Real trace"
+                    dataKey="actualLatency"
+                    stroke="#c8102e"
                     strokeWidth={1.6}
                     dot={false}
                     isAnimationActive={false}
@@ -337,6 +425,41 @@ export default function LiveSim() {
             </div>
           </div>
 
+          <details className="instruction-comparison" open>
+            <summary>
+              Per-instruction prediction vs. real latency
+              <span>{result.comparisons.length} instructions</span>
+            </summary>
+            <div className="comparison-table-scroll" role="region" aria-label="Per-instruction latency comparison" tabIndex={0}>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Instruction</th>
+                    <th scope="col">Predicted</th>
+                    <th scope="col">Real</th>
+                    <th scope="col">Error</th>
+                    <th scope="col">Abs. error</th>
+                    <th scope="col">Used in simulation</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.comparisons.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row">#{row.id}</th>
+                      <td>{row.predictedLatency.toFixed(2)} cyc</td>
+                      <td>{row.actualLatency.toFixed(2)} cyc</td>
+                      <td className={row.errorCycles > 0 ? 'error-positive' : row.errorCycles < 0 ? 'error-negative' : ''}>
+                        {row.errorCycles > 0 ? '+' : ''}{row.errorCycles.toFixed(2)} cyc
+                      </td>
+                      <td>{row.absoluteErrorPct == null ? '—' : `${row.absoluteErrorPct.toFixed(2)}%`}</td>
+                      <td>{row.simulationLatency.toFixed(2)} cyc</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+
           <div className="retire-log">
             <div className="retire-head">
               <Activity size={13} aria-hidden="true" /> first retirements (live ROB trace)
@@ -353,7 +476,7 @@ export default function LiveSim() {
           <div className="live-foot">
             Ran live: context {result.timing.contextMs}ms · inference{' '}
             {result.timing.inferenceMs}ms · simulation {result.timing.simulationMs}ms · raw model
-            range [{result.rawMin}, {result.rawMax}] ·
+            range [{result.rawMin}, {result.rawMax}] · minimum completion latency 6 cyc ·
             <button type="button" className="rerun" onClick={run}>
               <RefreshCw size={12} aria-hidden="true" /> run again
             </button>
