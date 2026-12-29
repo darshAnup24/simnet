@@ -304,6 +304,13 @@
   margin-top: 26px;
 }
 
+.benchmark-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+
 .bench-list {
   display: flex;
   flex-wrap: wrap;
@@ -330,6 +337,45 @@
   border-color: var(--primary);
   background: var(--primary);
   color: var(--primary-text);
+}
+
+.bench-notes {
+  border-left: 2px solid var(--primary);
+  padding-left: 14px;
+}
+
+.bench-notes h4 {
+  margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bench-notes dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.bench-notes dl > div {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.bench-notes dt {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.bench-notes dd {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-2);
 }
 
 .chart-card {
@@ -1333,6 +1379,10 @@
 }
 
 @media (max-width: 860px) {
+  .benchmark-picker {
+    grid-template-columns: 1fr;
+  }
+
   .about-cols {
     grid-template-columns: 1fr;
     gap: 18px;

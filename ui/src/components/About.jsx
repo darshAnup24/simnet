@@ -22,9 +22,8 @@ export default function About() {
           </p>
           <p>
             This page is an artifact-level view of the work: results computed from the bundled{' '}
-            <code>.ipc</code> files, a real trace sample, and checkpoints from the published
-            SimNet paper. The benchmark numbers are re-evaluations from repository artifacts,
-            not new gem5 runs.
+            <code>.ipc</code> files, a real trace sample, and model checkpoints. The benchmark
+            numbers are re-evaluations from repository artifacts, not new gem5 runs.
           </p>
         </div>
       </div>

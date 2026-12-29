@@ -3,24 +3,24 @@ import React from 'react'
 const QUOTES = [
   {
     quote:
-      'SimNet replaces the timing model of a cycle-accurate simulator with a learned instruction-latency predictor.',
-    initials: 'SP',
-    source: 'SimNet paper abstract',
-    role: 'Published evaluation · ACM POMACS 2022',
+      'SimNet learns per-instruction latency from gem5 traces and uses those predictions to estimate IPC.',
+    initials: 'PL',
+    source: 'Pipeline overview',
+    role: 'Model + simulator',
   },
   {
     quote:
-      'The original controlled evaluation reports an average simulation error of 5.6% for the residual-block model (RB7) and 10% for the compact CNN (C3) against gem5 across 25 SPEC CPU2017 benchmarks.',
-    initials: 'PE',
-    source: 'Published evaluation',
-    role: 'Li et al. · DOI 10.1145/3530891',
+      'Benchmark results on this page are re-evaluations of the bundled .ipc files, not new gem5 runs.',
+    initials: 'BE',
+    source: 'Benchmark explorer',
+    role: 'Bundled repository results',
   },
   {
     quote:
-      'Every number on this page is computed from the real .ipc result files in this repository.',
-    initials: 'AE',
-    source: 'This page, hero introduction',
-    role: 'Artifact view · bundled repository results',
+      'Live simulation loads a TorchScript latency model and a real instruction trace.',
+    initials: 'LS',
+    source: 'Live simulation',
+    role: 'Local model + trace artifacts',
   },
 ]
 
@@ -29,13 +29,12 @@ export default function Testimonials() {
     <section className="band testimonials" aria-labelledby="testimonials-title">
       <div className="shell shell-pad">
         <header className="section-head">
-          <p className="eyebrow">Sources</p>
+          <p className="eyebrow">Evidence</p>
           <h2 id="testimonials-title" className="section-title">
-            What the paper and artifacts actually say.
+            What the repository artifacts show.
           </h2>
           <p className="section-intro">
-            No invented customers or endorsements — just source-attributed statements from the
-            published work and the data shipped with this page.
+            A quick look at the model pipeline, bundled benchmark results and live simulation.
           </p>
         </header>
 

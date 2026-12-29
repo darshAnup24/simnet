@@ -4,6 +4,14 @@ import {
 } from 'recharts'
 import { MODEL_COLORS, CHART, tooltipStyle, tooltipLabelStyle } from '../chartTheme.js'
 
+const BENCHMARK_NOTES = [
+  ['505.mcf_r', 'Finds low-cost routes through a network.'],
+  ['507.cactuBSSN_r', 'Simulates gravity and black-hole spacetime.'],
+  ['519.lbm_r', 'Models fluid flow.'],
+  ['521.wrf_r', 'Models weather and the atmosphere.'],
+  ['523.xalancbmk_r', 'Processes XML and applies document transformations.'],
+]
+
 export default function BenchmarkExplorer({ data }) {
   const benchList = data.benchList
   const [bench, setBench] = useState(benchList[0])
@@ -23,18 +31,31 @@ export default function BenchmarkExplorer({ data }) {
 
   return (
     <div className="benchmark-explorer">
-      <div className="bench-list" role="group" aria-label="Choose a benchmark">
-        {benchList.map((name) => (
-          <button
-            key={name}
-            type="button"
-            className={name === bench ? 'active' : ''}
-            aria-pressed={name === bench}
-            onClick={() => setBench(name)}
-          >
-            {name}
-          </button>
-        ))}
+      <div className="benchmark-picker">
+        <div className="bench-list" role="group" aria-label="Choose a benchmark">
+          {benchList.map((name) => (
+            <button
+              key={name}
+              type="button"
+              className={name === bench ? 'active' : ''}
+              aria-pressed={name === bench}
+              onClick={() => setBench(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <aside className="bench-notes" aria-label="A few benchmark descriptions">
+          <h4>A few workloads</h4>
+          <dl>
+            {BENCHMARK_NOTES.filter(([name]) => benchList.includes(name)).map(([name, description]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{description}</dd>
+              </div>
+            ))}
+          </dl>
+        </aside>
       </div>
 
       <div className="chart-card">

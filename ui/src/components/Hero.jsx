@@ -29,7 +29,7 @@ export default function Hero() {
         </div>
 
         <p className="hero-trust">
-          Backed by the published SimNet paper · live models run on a real TorchScript backend
+          Results use repository artifacts · live models run on a real TorchScript backend
         </p>
       </div>
     </section>
