@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SimNet · Schema Contract (P1)</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #121a2e;
+    --panel-2: #18233d;
+    --border: #24314f;
+    --text: #e6ecf7;
+    --muted: #8ea0bf;
+    --accent: #5eead4;
+    --accent-2: #7dd3fc;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --purple: #c084fc;
+    --pink: #f472b6;
+    --orange: #fb923c;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: radial-gradient(1200px 600px at 10% -10%, #1a2748 0%, transparent 60%), var(--bg);
+    color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.45;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px 28px; border-bottom: 1px solid var(--border);
+    background: rgba(11,16,32,.82); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 5;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, var(--accent), var(--accent-2) 55%, var(--purple));
+    display: grid; place-items: center; color: #06121c; font-weight: 800; font-family: var(--mono); font-size: 13px;
+  }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: .2px; }
+  .brand small { color: var(--muted); display: block; font-size: 12px; font-weight: 400; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--panel); font-size: 12px; color: var(--muted);
+    font-family: var(--mono);
+  }
+  .pill.ok { color: var(--ok); border-color: rgba(52,211,153,.35); background: rgba(52,211,153,.08); }
+  .pill.bad { color: var(--bad); border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.08); }
+  .pill.warn { color: var(--warn); border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); }
+  nav { display: flex; gap: 6px; padding: 14px 28px 0; }
+  .tab {
+    border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer;
+    padding: 8px 14px; border-radius: 9px 9px 0 0; font: inherit; font-weight: 550;
+  }
+  .tab:hover { color: var(--text); background: rgba(255,255,255,.03); }
+  .tab.active { color: var(--text); background: var(--panel); border-color: var(--border); border-bottom-color: var(--panel); }
+  main { padding: 0 28px 40px; }
+  .page { display: none; } .page.active { display: block; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+  }
+  .grid { display: grid; gap: 14px; }
+  .stats { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: 16px 0; }
+  .stat .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .7px; }
+  .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; font-family: var(--mono); }
+  .stat .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 22px 0 10px; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+  .hash { word-break: break-all; font-family: var(--mono); font-size: 12px; color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .7px; font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  button.action {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border); padding: 7px 12px;
+    border-radius: 8px; cursor: pointer; font: inherit;
+  }
+  button.action:hover { border-color: var(--accent); color: var(--accent); }
+  input[type=text] {
+    background: #0d1528; color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px; font: inherit; min-width: 220px;
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0; }
+  /* Flow */
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; }
+  .flow-step {
+    flex: 1 1 170px; min-width: 170px; background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; position: relative;
+  }
+  .flow-step h4 { margin: 0 0 4px; font-size: 13px; }
+  .flow-step p { margin: 0; color: var(--muted); font-size: 12px; }
+  .flow-step .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; background: var(--ok); }
+  .flow-arrow { align-self: center; color: var(--muted); font-size: 18px; }
+  /* Feature grid */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  .feature-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }
+  .feat {
+    border: 1px solid var(--border); background: var(--panel-2); border-radius: 8px; padding: 7px 8px;
+    cursor: pointer; text-align: left; color: var(--text); font: inherit; min-height: 56px;
+  }
+  .feat:hover { border-color: var(--accent); }
+  .feat.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(94,234,212,.18); }
+  .feat .idx { font-family: var(--mono); font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; }
+  .feat .name { font-size: 11px; font-weight: 600; margin-top: 3px; word-break: break-word; }
+  .feat .grp-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .detail h3 { margin: 0 0 6px; font-size: 15px; }
+  .kv { display: grid; grid-template-columns: 92px 1fr; gap: 6px 10px; margin-top: 12px; font-size: 12px; }
+  .kv .k { color: var(--muted); }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-family: var(--mono); background: var(--panel-2); border: 1px solid var(--border); }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+  /* Context heatmap */
+  .heatmap-wrap { position: relative; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: #0d1528; padding: 10px; }
+  canvas { display: block; image-rendering: pixelated; }
+  #tooltip {
+    position: fixed; pointer-events: none; z-index: 20; display: none; background: #0b1020;
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45); max-width: 260px;
+  }
+  /* Artifacts */
+  .status { font-weight: 600; font-size: 12px; font-family: var(--mono); }
+  .status.ok { color: var(--ok); } .status.warn { color: var(--warn); } .status.bad { color: var(--bad); }
+  .errlist { margin: 4px 0 0; padding-left: 16px; color: var(--bad); font-size: 12px; }
+  pre {
+    background: #0d1528; border: 1px solid var(--border); border-radius: 9px; padding: 12px;
+    overflow-x: auto; font-family: var(--mono); font-size: 12px; margin: 10px 0 0;
+  }
+  .split { display: grid; grid-template-columns: 1.15fr .85fr; gap: 14px; }
+  @media (max-width: 980px) { .split { grid-template-columns: 1fr; } }
+  .empty { color: var(--muted); padding: 18px; text-align: center; }
+  .subgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .mini { background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .mini h4 { margin: 0 0 6px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .mini ul { margin: 0; padding-left: 16px; color: var(--muted); font-size: 12px; }
+  .mini li { margin: 3px 0; }
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">P1</div>
+    <div>
+      <h1>SimNet · Schema &amp; Artifact Contract</h1>
+      <small id="header-sub">single source of truth for features, context layout and model metadata</small>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="pill" id="pill-version">version —</span>
+    <span class="pill" id="pill-parity">parity —</span>
+  </div>
+</header>
+
+<nav>
+  <button class="tab active" data-tab="overview">Overview</button>
+  <button class="tab" data-tab="schema">Feature Schema</button>
+  <button class="tab" data-tab="context">Context Window</button>
+  <button class="tab" data-tab="artifacts">Model Artifacts</button>
+  <button class="tab" data-tab="parity">Parity Tests</button>
+  <button class="tab" data-tab="metadata">Metadata Contract</button>
+</nav>
+
+<main>
+  <!-- OVERVIEW -->
+  <section class="page active" id="page-overview">
+    <div class="grid stats" id="stats"></div>
+    <div class="section-title">P1 contract flow</div>
+    <div class="card">
+      <div class="flow" id="flow"></div>
+      <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <span class="muted" style="font-size:12px">Spec hash</span>
+        <span class="hash" id="spec-hash-overview">—</span>
+      </div>
+    </div>
+    <div class="section-title">Generated sources</div>
+    <div class="subgrid" id="generated-files"></div>
+  </section>
+
+  <!-- SCHEMA -->
+  <section class="page" id="page-schema">
+    <div class="toolbar">
+      <input type="text" id="feature-search" placeholder="Filter 50 features by name / group / type…" style="min-width:300px" />
+      <div class="legend" id="group-legend"></div>
+    </div>
+    <div class="layout">
+      <div class="card">
+        <div class="feature-grid" id="feature-grid"></div>
+      </div>
+      <div class="card detail" id="feature-detail">
+        <h3>Select a feature</h3>
+        <p class="muted">Click any cell to inspect its schema entry.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTEXT -->
+  <section class="page" id="page-context">
+    <div class="toolbar">
+      <label class="muted" for="case-select">Fixture</label>
+      <select id="case-select" style="background:#0d1528;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 10px"></select>
+      <span class="muted">Bars on the left = row role. Column highlight = runtime-updated context bits.</span>
+    </div>
+    <div class="card">
+      <div class="legend">
+        <span><i style="background:#34d399"></i>new instruction (slot 0)</span>
+        <span><i style="background:#7dd3fc"></i>older ROB entries</span>
+        <span><i style="background:#c084fc"></i>store queue</span>
+        <span><i style="background:#334155"></i>zero padding</span>
+        <span><i style="background:var(--warn)"></i>runtime-updated fields (33,37,41,42,46)</span>
+      </div>
+      <div class="heatmap-wrap">
+        <canvas id="context-canvas" width="760" height="520"></canvas>
+      </div>
+      <div class="muted" id="context-summary" style="margin-top:10px;font-size:12px"></div>
+    </div>
+  </section>
+
+  <!-- ARTIFACTS -->
+  <section class="page" id="page-artifacts">
+    <div class="toolbar">
+      <input type="text" id="artifact-dirs" placeholder="optional dirs, comma separated (default scan)" />
+      <button class="action" id="artifact-refresh">Scan artifacts</button>
+      <span class="muted" id="artifact-summary"></span>
+    </div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>Model</th><th>Status</th><th>Task</th><th>Sidecar / issues</th></tr>
+        </thead>
+        <tbody id="artifact-rows"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="section-title">Add metadata to an existing model</div>
+    <div class="card">
+      <pre>python ml/simnet_meta.py write path/to/model.pt --task regression --framework torchscript
+python ml/simnet_meta.py validate path/to/model.pt</pre>
+      <p class="muted" style="margin:8px 0 0">Or re-run the export: <span class="mono">ml/convert.py</span> / <span class="mono">ml/convert_single.py</span> now write the sidecar automatically.</p>
+    </div>
+  </section>
+
+  <!-- PARITY -->
+  <section class="page" id="page-parity">
+    <div class="toolbar">
+      <button class="action" id="parity-rerun">Re-run parity</button>
+      <span class="muted" id="parity-summary"></span>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Case</th><th>ROB</th><th>SQ</th><th>fetch Δ</th><th>max |Δ|</th><th>Worst index</th><th>Result</th></tr></thead>
+        <tbody id="parity-rows"><tr><td colspan="7" class="empty">Running…</td></tr></tbody>
+      </table>
+    </div>
+    <div class="section-title">How parity is checked</div>
+    <div class="card">
+      <p style="margin:0 0 8px">The schema JSON generates <span class="mono">schema/generated/schema.py</span> and <span class="mono">sim/simnet_schema.h</span>. The Python reference <span class="mono">schema/context.py</span> and C++ extractor <span class="mono">schema/parity_extractor.cpp</span> both implement the simulator's context builder from those constants. Deterministic fixtures cover ROB/SQ/fetch-delta edge cases; vectors must match exactly.</p>
+      <pre>python -m schema.parity        # CLI parity check (compiles C++ extractor with g++)
+python -m schema.generate --check  # generated files are up to date</pre>
+    </div>
+  </section>
+
+  <!-- METADATA -->
+  <section class="page" id="page-metadata">
+    <div class="split">
+      <div>
+        <div class="section-title">Model sidecar contract</div>
+        <div class="card">
+          <p style="margin-top:0">Every exported model has a sibling <span class="mono">&lt;model&gt;.meta.json</span>. The simulator validates it before loading and refuses mismatched artifacts.</p>
+          <div id="meta-required" class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))"></div>
+          <div class="section-title">Example sidecar</div>
+          <pre id="meta-example">—</pre>
+        </div>
+      </div>
+      <div>
+        <div class="section-title">Tasks / frameworks</div>
+        <div class="card" id="meta-choices"></div>
+        <div class="section-title">Latency class table</div>
+        <div class="card"><table id="latency-table"></table></div>
+        <div class="section-title">Simulator refusal</div>
+        <div class="card">
+          <p style="margin-top:0" class="muted">In <span class="mono">sim/simulator_qq.cpp</span>, <span class="mono">simnet_meta::enforce_model_metadata()</span> checks schema version, spec hash, record/context sizes, input shape, labels and the SHA-256 of the model file.</p>
+          <pre>[simnet-meta] refusing latency model artifact: models/bad.pt
+[simnet-meta]   - feature_spec_hash mismatch: expected "3b43a926…"
+[simnet-meta]   - model_sha256 mismatch: sidecar=… actual=…</pre>
+          <p class="muted" style="margin-bottom:0">Legacy bypass (temporary only): <span class="mono">SIMNET_ALLOW_LEGACY_MODELS=1</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="tooltip"></div>
+
+<script>
+const state = { overview: null, parity: null, context: null, featuresByIndex: {} };
+const GROUP_COLORS = {
+  timing: '#fbbf24', decode: '#7dd3fc', registers: '#c084fc', fetch: '#5eead4', data: '#fb923c'
+};
+const ROLE_COLORS = { new: '#34d399', rob: '#7dd3fc', sq: '#c084fc', pad: '#334155' };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    $('page-' + tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab === 'context' && !state.context) loadContext();
+  });
+});
+
+function renderOverview(o) {
+  const ctx = o.context;
+  const stats = [
+    ['Schema version', 'v' + o.version, 'canonical spec hash signed by generator'],
+    ['Feature record', o.record.td_size + ' floats', 'one instruction context vector'],
+    ['Context window', ctx.context_size + ' rows', ctx.rob_size + ' ROB + ' + ctx.sq_size + ' SQ, newest-first'],
+    ['Model input', ctx.ml_size.toLocaleString(), 'flattened [1, ' + ctx.ml_size + '] float tensor'],
+    ['Latency outputs', o.labels.latency_outputs.join(' / '), o.labels.num_classes + ' classes per output'],
+    ['Parity tests', state.parity ? (state.parity.passed ? 'PASS' : 'FAIL') : '…', 'Python reference vs C++ extractor'],
+  ];
+  $('stats').innerHTML = stats.map(([l, v, s]) => `
+    <div class="card stat"><div class="label">${esc(l)}</div><div class="value">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`).join('');
+  $('spec-hash-overview').textContent = o.spec_hash;
+  $('pill-version').textContent = 'schema v' + o.version;
+  $('pill-version').className = 'pill ok';
+  const parityOk = state.parity && state.parity.passed;
+  $('pill-parity').textContent = state.parity ? ('parity ' + (parityOk ? 'PASS' : 'FAIL')) : 'parity …';
+  $('pill-parity').className = 'pill ' + (state.parity ? (parityOk ? 'ok' : 'bad') : '');
+
+  const steps = [
+    ['1 · Schema JSON', 'schema/simnet_schema.json — features, bits, context, labels'],
+    ['2 · Generate', 'schema/generated/schema.py + sim/simnet_schema.h'],
+    ['3 · Parity', 'context.py ↔ parity_extractor.cpp, max |Δ| = 0'],
+    ['4 · Export', 'convert.py saves TorchScript + .meta.json sidecar'],
+    ['5 · Guard', 'simulator_qq checks schema, shape, model SHA-256'],
+  ];
+  $('flow').innerHTML = steps.map(([h, p], i) => `
+    <div class="flow-step"><h4><span class="dot"></span>${esc(h)}</h4><p>${esc(p)}</p></div>
+    ${i < steps.length - 1 ? '<div class="flow-arrow">→</div>' : ''}`).join('');
+
+  const gen = o.generated;
+  $('generated-files').innerHTML = [
+    ['Generated Python', gen.python, gen.python_exists, 'Constants, FEATURES tuple, FIELD_INDEX, SPECIAL_BITS, SPEC_HASH'],
+    ['Generated C++', gen.cpp, gen.cpp_exists, 'namespace simnet_schema + FieldIndex + compile-time static_assert checks'],
+  ].map(([title, path, ok, desc]) => `
+    <div class="card mini"><h4>${esc(title)}</h4>
+      <div class="mono" style="color:${ok ? 'var(--accent)' : 'var(--bad)'}">${esc(path || 'not generated')} ${ok ? '✓' : '✗'}</div>
+      <p class="muted" style="margin:8px 0 0;font-size:12px">${esc(desc)}</p>
+    </div>`).join('');
+}
+
+function renderSchema(o) {
+  o.record.fields.forEach(f => state.featuresByIndex[f.index] = f);
+  const groups = o.groups;
+  $('group-legend').innerHTML = groups.map(g =>
+    `<span><i style="background:${GROUP_COLORS[g.name] || '#94a3b8'}"></i>${esc(g.name)} (${g.count})</span>`).join('');
+  renderFeatureGrid();
+  $('feature-search').addEventListener('input', renderFeatureGrid);
+  selectFeature(0);
+}
+
+function renderFeatureGrid() {
+  const q = ($('feature-search').value || '').toLowerCase();
+  const fields = Object.values(state.featuresByIndex);
+  $('feature-grid').innerHTML = fields.filter(f =>
+    !q || f.name.toLowerCase().includes(q) || f.group.includes(q) || f.type.includes(q)
+  ).map(f => `
+    <button class="feat" data-index="${f.index}" title="${esc(f.description)}">
+      <div class="idx"><span>#${f.index}</span><span class="grp-dot" style="background:${GROUP_COLORS[f.group]}"></span></div>
+      <div class="name">${esc(f.name)}</div>
+    </button>`).join('');
+  document.querySelectorAll('.feat').forEach(el =>
+    el.addEventListener('click', () => selectFeature(Number(el.dataset.index))));
+}
+
+function selectFeature(index) {
+  const f = state.featuresByIndex[index];
+  if (!f) return;
+  document.querySelectorAll('.feat').forEach(el =>
+    el.classList.toggle('selected', Number(el.dataset.index) === index));
+  const o = state.overview;
+  const special = Object.entries(o.special_bits).filter(([, v]) => v === index).map(([k]) => k);
+  const runtime = o.runtime_updated_fields.includes(index);
+  $('feature-detail').innerHTML = `
+    <h3><span class="badge">#${f.index}</span> ${esc(f.name)}</h3>
+    <div class="kv">
+      <div class="k">Group</div><div><span class="badge" style="border-color:${GROUP_COLORS[f.group]}">${esc(f.group)}</span></div>
+      <div class="k">Type</div><div class="mono">${esc(f.type)}</div>
+      <div class="k">Record slot</div><div class="mono">train_data[${f.index}]</div>
+      <div class="k">Context slot</div><div class="mono">row * ${o.record.td_size} + ${f.index}</div>
+      <div class="k">Runtime</div><div>${runtime ? '<span class="badge" style="color:var(--warn)">updated per new instruction</span>' : '<span class="muted">static per record</span>'}</div>
+      ${special.length ? `<div class="k">Special bit</div><div class="mono" style="color:var(--accent)">${esc(special.join(', '))}</div>` : ''}
+    </div>
+    <p style="margin-top:14px">${esc(f.description)}</p>
+    <pre>record[${f.index}] = ${esc(f.name)}  // ${esc(f.type)}</pre>`;
+}
+
+async function loadContext() {
+  const name = $('case-select').value || 'small_mixed';
+  const c = await api('/api/demo-context?case=' + encodeURIComponent(name));
+  state.context = c;
+  if ($('case-select').options.length === 0) {
+    $('case-select').innerHTML = c.available_cases.map(n =>
+      `<option value="${esc(n)}" ${n === c.case ? 'selected' : ''}>${esc(n)}</option>`).join('');
+  }
+  drawHeatmap(c);
+}
+
+function drawHeatmap(c) {
+  const canvas = $('context-canvas');
+  const cellW = 12, cellH = 4.4, left = 32, top = 8;
+  canvas.width = left + c.td_size * cellW + 4;
+  canvas.height = top + c.context_size * cellH + 4;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0d1528'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  for (let r = 0; r < c.context_size; r++) {
+    // row role bar
+    ctx.fillStyle = ROLE_COLORS[c.row_roles[r]] || '#334155';
+    ctx.fillRect(4, top + r * cellH, 10, Math.max(2, cellH - 1));
+    for (let col = 0; col < c.td_size; col++) {
+      const v = c.vector[r * c.td_size + col];
+      let color = '#0f1a33';
+      if (v !== 0) {
+        const t = Math.min(1, Math.abs(v) / 16);
+        color = `hsl(${190 - t * 150}, ${60 + t * 25}%, ${28 + t * 32}%)`;
+      }
+      ctx.fillStyle = color;
+      ctx.fillRect(left + col * cellW, top + r * cellH, cellW - 1, cellH - 1);
+    }
+  }
+  // runtime-updated columns outline
+  ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1;
+  for (const idx of c.runtime_updated_fields) {
+    ctx.strokeRect(left + idx * cellW - 0.5, top - 1, cellW, c.context_size * cellH + 1);
+  }
+  // axis ticks every 10 features
+  ctx.fillStyle = '#8ea0bf'; ctx.font = '9px ui-monospace, monospace';
+  for (let col = 0; col < c.td_size; col += 10) ctx.fillText(String(col), left + col * cellW, top - 1);
+  // row labels
+  ctx.fillText('new', 4, top + 4);
+  c.canvasMeta = { cellW, cellH, left, top };
+  $('context-summary').textContent = `Fixture "${c.case}": ${c.rob_size} ROB rows + ${c.sq_size} SQ rows = ${c.context_size} rows × ${c.td_size} features = ${(c.context_size * c.td_size).toLocaleString()} floats.`;
+}
+
+$('context-canvas').addEventListener('mousemove', (e) => {
+  const c = state.context; if (!c || !c.canvasMeta) return;
+  const canvas = $('context-canvas'); const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+  const { cellW, cellH, left, top } = c.canvasMeta;
+  const col = Math.floor((x - left) / cellW), row = Math.floor((y - top) / cellH);
+  const tip = $('tooltip');
+  if (col < 0 || col >= c.td_size || row < 0 || row >= c.context_size) { tip.style.display = 'none'; return; }
+  const v = c.vector[row * c.td_size + col];
+  const f = c.features[col];
+  tip.innerHTML = `<b>row ${row} · ${esc(c.row_roles[row])}</b> · <span class="mono">#${col} ${esc(f.name)}</span><br>value: <b class="mono">${Number(v).toPrecision(4)}</b><br><span class="muted">${esc(f.group)}${c.runtime_updated_fields.includes(col) ? ' · runtime-updated' : ''}</span>`;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(window.innerWidth - 270, e.clientX + 14) + 'px';
+  tip.style.top = (e.clientY + 14) + 'px';
+});
+$('context-canvas').addEventListener('mouseleave', () => $('tooltip').style.display = 'none');
+$('case-select').addEventListener('change', loadContext);
+
+async function loadParity(rerun = false) {
+  const rows = $('parity-rows');
+  rows.innerHTML = '<tr><td colspan="7" class="empty"><span class="spinner"></span> Running Python ↔ C++ parity…</td></tr>';
+  try {
+    const p = rerun
+      ? await api('/api/parity/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rebuild: false }) })
+      : await api('/api/parity');
+    state.parity = p;
+    rows.innerHTML = p.cases.map(c => `
+      <tr>
+        <td class="mono">${esc(c.name)}</td><td>${c.rob}</td><td>${c.sq}</td><td>${c.fetch_delta}</td>
+        <td class="mono">${Number(c.max_abs_diff).toExponential(2)}</td><td class="mono">${c.worst_index}</td>
+        <td><span class="pill ${c.passed ? 'ok' : 'bad'}">${c.passed ? 'PASS' : 'FAIL'}</span></td>
+      </tr>`).join('');
+    $('parity-summary').textContent = `${p.cases.filter(c => c.passed).length}/${p.cases.length} cases passed · spec ${p.spec_hash.slice(0, 12)}…`;
+    if (state.overview) renderOverview(state.overview);
+  } catch (err) {
+    rows.innerHTML = `<tr><td colspan="7" class="empty" style="color:var(--bad)">${esc(err.message)}</td></tr>`;
+  }
+}
+$('parity-rerun').addEventListener('click', () => loadParity(true));
+
+async function loadArtifacts() {
+  const dirs = $('artifact-dirs').value.trim();
+  const rows = $('artifact-rows');
+  rows.innerHTML = '<tr><td colspan="4" class="empty"><span class="spinner"></span> Scanning model directories…</td></tr>';
+  try {
+    const url = '/api/artifacts' + (dirs ? ('?dirs=' + encodeURIComponent(dirs)) : '');
+    const res = await api(url);
+    $('artifact-summary').textContent = `${res.total} artifacts scanned · ${res.valid} valid · ${res.missing_sidecar} missing sidecar`;
+    if (res.total === 0) {
+      rows.innerHTML = '<tr><td colspan="4" class="empty">No model files (.pt/.onnx/.engine) found in scanned dirs. Set SIMNET_MODEL_DIRS or enter dirs above.</td></tr>';
+      return;
+    }
+    rows.innerHTML = res.artifacts.map(a => {
+      const rel = a.model_path.replace(state.overview?.project_root + '/', '');
+      const status = a.valid ? ['ok', 'VALID'] : (a.sidecar_exists ? ['bad', 'INVALID'] : ['warn', 'NO SIDECAR']);
+      return `<tr>
+        <td class="mono" style="font-size:12px">${esc(rel)}</td>
+        <td><span class="status ${status[0]}">${status[1]}</span></td>
+        <td class="mono">${esc(a.task || '—')}<br><span class="muted">${esc(a.framework || '')}</span></td>
+        <td>${a.sidecar_exists ? esc(a.sidecar_path.split('/').pop()) : '<span class="muted">run <span class="mono">python ml/simnet_meta.py write &lt;model&gt;</span></span>'}
+          ${a.errors && a.errors.length ? `<ul class="errlist">${a.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
+        </td></tr>`;
+    }).join('');
+    if (res.orphan_sidecars && res.orphan_sidecars.length) {
+      rows.innerHTML += `<tr><td colspan="4" class="muted" style="font-size:12px">Orphan sidecars: ${esc(res.orphan_sidecars.join(', '))}</td></tr>`;
+    }
+  } catch (err) {
+    rows.innerHTML = `<tr><td colspan="4" class="empty" style="color:var(--bad)">${esc(err.message)}</td></tr>`;
+  }
+}
+$('artifact-refresh').addEventListener('click', loadArtifacts);
+
+function renderMetadata(o) {
+  const m = o.model_metadata;
+  $('meta-required').innerHTML = m.required_fields.map(f =>
+    `<div class="mini mono" style="padding:8px 10px;font-size:12px">${esc(f)}</div>`).join('');
+  const example = {
+    meta_schema: m.schema,
+    meta_schema_version: m.schema_version,
+    feature_schema_version: o.version,
+    feature_spec_hash: o.spec_hash,
+    record_size: o.record.td_size,
+    context_size: o.context.context_size,
+    input_shape: [1, o.context.ml_size],
+    input_length: o.context.ml_size,
+    task: 'regression',
+    framework: 'torchscript',
+    num_classes: o.labels.num_classes,
+    min_complete_lat: o.labels.min_complete_lat,
+    min_store_lat: o.labels.min_store_lat,
+    outputs: o.labels.latency_outputs,
+    model_file: 'best.pt',
+    model_sha256: '…64 hex chars…',
+    created_utc: '2026-12-29T00:00:00Z'
+  };
+  $('meta-example').textContent = JSON.stringify(example, null, 2);
+  $('meta-choices').innerHTML = `
+    <div class="kv">
+      <div class="k">Sidecar</div><div class="mono">&lt;model&gt;${esc(m.sidecar_suffix)}</div>
+      <div class="k">Tasks</div><div>${m.tasks.map(t => `<span class="badge">${esc(t)}</span>`).join(' ')}</div>
+      <div class="k">Frameworks</div><div>${m.frameworks.map(t => `<span class="badge">${esc(t)}</span>`).join(' ')}</div>
+    </div>`;
+  const lt = o.latency_table;
+  $('latency-table').innerHTML = `
+    <thead><tr><th>class</th><th>fetch</th><th>complete</th><th>store</th></tr></thead>
+    <tbody>${Array.from({ length: o.labels.num_classes }, (_, i) => `
+      <tr><td class="mono">${i}</td>
+      <td class="mono">${lt.fetch[i] < 0 ? 'overflow' : lt.fetch[i]}</td>
+      <td class="mono">${lt.complete[i] < 0 ? 'overflow' : lt.complete[i]}</td>
+      <td class="mono">${lt.store[i] < 0 ? 'overflow' : lt.store[i]}</td></tr>`).join('')}</tbody>`;
+}
+
+(async function init() {
+  try {
+    const [overview, parity] = await Promise.all([api('/api/overview'), api('/api/parity')]);
+    state.overview = overview;
+    state.parity = parity;
+    renderOverview(overview);
+    renderSchema(overview);
+    renderMetadata(overview);
+    $('parity-summary').textContent = `${parity.cases.filter(c => c.passed).length}/${parity.cases.length} cases passed · spec ${parity.spec_hash.slice(0, 12)}…`;
+    $('parity-rows').innerHTML = parity.cases.map(c => `
+      <tr><td class="mono">${esc(c.name)}</td><td>${c.rob}</td><td>${c.sq}</td><td>${c.fetch_delta}</td>
+      <td class="mono">${Number(c.max_abs_diff).toExponential(2)}</td><td class="mono">${c.worst_index}</td>
+      <td><span class="pill ${c.passed ? 'ok' : 'bad'}">${c.passed ? 'PASS' : 'FAIL'}</span></td></tr>`).join('');
+    // Initialize context select with default fixture list
+    const demo = await api('/api/demo-context?case=small_mixed');
+    $('case-select').innerHTML = demo.available_cases.map(n =>
+      `<option value="${esc(n)}" ${n === demo.case ? 'selected' : ''}>${esc(n)}</option>`).join('');
+    state.context = demo; drawHeatmap(demo);
+    loadArtifacts();
+  } catch (err) {
+    document.body.insertAdjacentHTML('afterbegin', `<div style="padding:14px 28px;color:var(--bad)">UI init error: ${esc(err.message)}</div>`);
+  }
+})();
+</script>
+</body>
+</html>
